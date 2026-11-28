@@ -1,0 +1,6 @@
+# Ensure GitHub Linguist accurately measures FrameEagle source code
+ui/fonts/* linguist-vendored
+docs/* linguist-documentation
+assets/* linguist-documentation
+packaging/*.py linguist-vendored
+siem/docker-compose.yml linguist-vendored

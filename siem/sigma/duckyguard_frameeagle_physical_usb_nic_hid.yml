@@ -1,0 +1,36 @@
+title: DuckyGuard and FrameEagle Physical BadUSB HID + Evil-Dock Network Correlation
+id: 2e19b65c-64d0-4f88-901a-55c9d2001674
+status: stable
+description: >
+  Correlates physical USB keystroke-injection findings from DuckyGuard (HID burst / untrusted
+  keyboard hold) with rogue USB Ethernet NIC hijacks, DHCP Option 252 WPAD injection, ARP gateway
+  MAC flips, and Known-SSID Evil Twin drift from FrameEagle.
+author: Steven Hainley (sh. industries)
+date: 2026-11-28
+tags:
+  - attack.initial_access
+  - attack.adversary_in_the_middle
+  - attack.t1200
+  - attack.t1674
+  - attack.t1557.002
+  - attack.t1557.004
+logsource:
+  product: sh_industries
+  category: endpoint_and_network_finding
+detection:
+  selection_frameeagle_usb_net:
+    class_uid: 2004
+    metadata.product.name: FrameEagle
+    finding_info.uid|contains:
+      - FE-USB-NIC-HIJACK
+      - FE-DHCP-WPAD-252
+      - FE-ARP-MAC-FLIP
+      - FE-ARP-CACHE-COLLISION
+      - FE-PASSPORT-MAC-DRIFT
+  selection_duckyguard_hid:
+    class_uid: 2004
+    metadata.product.name: DuckyGuard
+  condition: selection_frameeagle_usb_net or selection_duckyguard_hid
+falsepositives:
+  - Newly attached legitimate USB-C Thunderbolt docks before user trust pinning
+level: critical

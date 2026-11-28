@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-sanitize:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libpcap-dev libcurl4-openssl-dev libssl-dev
+
+      - name: Build and run tests under ASan + UBSan
+        run: |
+          cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFRAMEEAGLE_SANITIZE=ON
+          cmake --build build-asan -j 4
+          ctest --test-dir build-asan --output-on-failure
+
+      - name: Build release binary and run safe test + PCAP OCSF export
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DFRAMEEAGLE_SANITIZE=OFF
+          cmake --build build -j 4
+          ./build/frameeagle test
+          ./build/frameeagle pcap tests/fixtures/hostile_hotel_mitm.pcap --ocsf > /tmp/ocsf.json
+          test -s /tmp/ocsf.json
+          ./build/frameeagle audit --verify

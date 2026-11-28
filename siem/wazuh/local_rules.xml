@@ -1,0 +1,79 @@
+<group name="sh_industries,frameeagle,duckyguard,">
+
+  <!-- Base OCSF v1.3.0 Detection Finding match for sh. industries sensors -->
+  <rule id="100610" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="class_uid">^2004$</field>
+    <field name="metadata.product.vendor_name">^sh\. industries$</field>
+    <description>sh. industries OCSF Detection Finding ($(metadata.product.name)): $(finding_info.title)</description>
+  </rule>
+
+  <!-- FrameEagle: CVE-2024-3661 TunnelVision VPN Decloaking -->
+  <rule id="100611" level="14">
+    <if_sid>100610</if_sid>
+    <field name="finding_info.uid">FE-DHCP-CVE-2024-3661|FE-KERNEL-CVE-2024-3661</field>
+    <description>FrameEagle CRITICAL: CVE-2024-3661 TunnelVision /1 route VPN bypass detected ($(unmapped.evidence.injected_route))</description>
+    <mitre>
+      <id>T1557.004</id>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+
+  <!-- FrameEagle: mitm6 Rogue IPv6 RDNSS / DHCPv6 Takeover -->
+  <rule id="100612" level="12">
+    <if_sid>100610</if_sid>
+    <field name="finding_info.uid">FE-IPV6-MITM6-RDNSS|FE-DHCPV6-MITM6-DNS</field>
+    <description>FrameEagle HIGH: Rogue IPv6 RDNSS / DHCPv6 DNS takeover detected ($(message))</description>
+    <mitre>
+      <id>T1557</id>
+      <id>T1584.002</id>
+    </mitre>
+  </rule>
+
+  <!-- FrameEagle: Split-Truth DNS Hijack & TLS X.509 MITM Proxy -->
+  <rule id="100613" level="12">
+    <if_sid>100610</if_sid>
+    <field name="finding_info.uid">FE-SPLIT-DNS-BOGON|FE-SPLIT-DNS-MISMATCH|FE-DNS-WIRE-BOGON|FE-TLS-MITM-PROXY</field>
+    <description>FrameEagle HIGH: Split-Truth DNS/TLS interception caught — $(message)</description>
+    <mitre>
+      <id>T1557</id>
+      <id>T1553.004</id>
+    </mitre>
+  </rule>
+
+  <!-- FrameEagle: BadUSB Ethernet / WPAD Option 252 / ARP Spoof / Known-SSID Evil Twin -->
+  <rule id="100614" level="13">
+    <if_sid>100610</if_sid>
+    <field name="finding_info.uid">FE-USB-NIC-HIJACK|FE-DHCP-WPAD-252|FE-ARP-MAC-FLIP|FE-ARP-CACHE-COLLISION|FE-PASSPORT-MAC-DRIFT</field>
+    <description>FrameEagle CRITICAL: L2/USB-NIC/Evil-Twin hijack — $(message)</description>
+    <mitre>
+      <id>T1200</id>
+      <id>T1557.002</id>
+      <id>T1557.004</id>
+    </mitre>
+  </rule>
+
+  <!-- DuckyGuard: Physical USB HID Keystroke Injection Blocked -->
+  <rule id="100620" level="13">
+    <if_sid>100610</if_sid>
+    <field name="metadata.product.name">^DuckyGuard$</field>
+    <description>DuckyGuard CRITICAL: Physical USB HID keystroke injection — $(message)</description>
+    <mitre>
+      <id>T1674</id>
+      <id>T1200</id>
+    </mitre>
+  </rule>
+
+  <!-- Unified Composite BadUSB Correlation (DuckyGuard HID + FrameEagle USB-NIC/DHCP within 120s) -->
+  <rule id="100625" level="15" frequency="2" timeframe="120">
+    <if_matched_sid>100610</if_matched_sid>
+    <same_location />
+    <description>sh. industries COMPOSITE ALERT: Multi-interface BadUSB/Evil-Dock attack across DuckyGuard (HID) and FrameEagle (Network)</description>
+    <mitre>
+      <id>T1200</id>
+      <id>T1674</id>
+      <id>T1557</id>
+    </mitre>
+  </rule>
+
+</group>

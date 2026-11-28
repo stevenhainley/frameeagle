@@ -1,0 +1,8 @@
+<!-- sh. industries Wazuh JSON Decoder Notes for FrameEagle + DuckyGuard
+     Wazuh's built-in json decoder automatically parses OCSF v1.3.0 JSON lines and audit.jsonl records.
+     Drop local_rules.xml into /var/ossec/etc/rules/local_rules.xml and this file into
+     /var/ossec/etc/decoders/sh_industries_decoders.xml if custom syslog pre-decoding is used. -->
+<decoder name="sh-industries-syslog-json">
+  <program_name>^frameeagle|^duckyguard</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

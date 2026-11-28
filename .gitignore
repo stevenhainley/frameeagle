@@ -1,0 +1,14 @@
+build/
+build-*/
+dist/
+cmake-build-*/
+compile_commands.json
+.DS_Store
+*.o
+*.a
+*.dSYM/
+*.swp
+.vscode/
+.idea/
+__pycache__/
+*.pyc

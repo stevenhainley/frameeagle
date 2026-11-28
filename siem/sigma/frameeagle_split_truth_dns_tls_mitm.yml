@@ -1,0 +1,33 @@
+title: FrameEagle Split-Truth DNS Hijack and TLS X.509 SSL Inspection MITM
+id: 4d82c71f-8e02-41f5-a921-772b0f91d443
+status: stable
+description: >
+  Detects transparent UDP :53 DNS hijacking (verified against independent pinned Quad9 and
+  Cloudflare DoH wire queries), TLS X.509 certificate rewriting by SSL-inspection proxies
+  (Fortinet, Zscaler, mitmproxy, untrusted CAs), and high-entropy DNS C2 tunneling beacons.
+author: Steven Hainley (sh. industries)
+date: 2026-11-28
+tags:
+  - attack.adversary_in_the_middle
+  - attack.command_and_control
+  - attack.t1557
+  - attack.t1553.004
+  - attack.t1071.004
+logsource:
+  product: frameeagle
+  category: network_detection_finding
+detection:
+  selection:
+    class_uid: 2004
+    metadata.product.name: FrameEagle
+    finding_info.uid|contains:
+      - FE-SPLIT-DNS-BOGON
+      - FE-SPLIT-DNS-MISMATCH
+      - FE-DNS-WIRE-BOGON
+      - FE-TLS-MITM-PROXY
+      - FE-DNS-C2-ENTROPY
+  condition: selection
+falsepositives:
+  - Unauthenticated hotel captive portals prior to login
+  - Corporate endpoints enrolled in sanctioned enterprise TLS inspection
+level: high

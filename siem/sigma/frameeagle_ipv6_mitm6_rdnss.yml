@@ -1,0 +1,30 @@
+title: FrameEagle Rogue IPv6 Router Advertisement RDNSS and DHCPv6 Takeover (mitm6)
+id: 9b41e08a-2190-4a77-b84c-319f88e28106
+status: stable
+description: >
+  Detects ICMPv6 Type 134 Router Advertisements carrying rogue RFC 8106 Recursive DNS Server
+  (RDNSS Option 25) addresses or unsolicited DHCPv6 DNS replies used by mitm6 to hijack DNS
+  resolution on IPv4-primary Wi-Fi networks.
+references:
+  - https://datatracker.ietf.org/doc/html/rfc8106
+author: Steven Hainley (sh. industries)
+date: 2026-11-28
+tags:
+  - attack.adversary_in_the_middle
+  - attack.resource_development
+  - attack.t1557
+  - attack.t1584.002
+logsource:
+  product: frameeagle
+  category: network_detection_finding
+detection:
+  selection:
+    class_uid: 2004
+    metadata.product.name: FrameEagle
+    finding_info.uid|contains:
+      - FE-IPV6-MITM6-RDNSS
+      - FE-DHCPV6-MITM6-DNS
+  condition: selection
+falsepositives:
+  - Dual-stack networks intentionally serving ULA (fd00::/8) local DNS resolvers via SLAAC RDNSS
+level: high
