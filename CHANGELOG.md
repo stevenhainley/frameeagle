@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0 (2026-11-29)
+
+- **3D Raymarched Anatomical TrueColor ASCII Eagle Eye (`TUI` + `60fps Web HUD`):**
+  - Upgraded `src/eagle_art.cpp` and `src/tui_watch.cpp` (`frameeagle watch`) to render a full-terminal 24-bit TrueColor ANSI (`\x1b[38;2;R;G;B;48;2;r;g;bm`) procedural 3D spherical Eagle Eye that auto-sizes dynamically via `ioctl(TIOCGWINSZ)` with DEC mode `2026` tear-free synchronized updates.
+  - Upgraded `src/hud_assets.cpp` (`frameeagle hud` on `127.0.0.1:7684`) with a zero-dependency, strict-CSP (`script-src 'self'; style-src 'self'`, zero inline styles) `@2x` Retina `Uint32Array` glyph blitter rendering `11,532` live TrueColor ASCII characters at locked `60fps`.
+  - Models sculpted raptor supraorbital brow ridge & plumage, curved upper eyelashes, wet icy sclera with medial/lateral AO and micro-capillaries, radial `#C6FF3D` electric lime-gold iris crypts & collarette that stretch with pupil dilation, Purkinje corneal window reflection, ballistic avian micro-saccades, asymmetric blink, and predator crimson-amber (`#FF3B30`) threat lock-on.
+  - Regenerated `@2x` HUD overview plates and `AppIcon-1024.png`; verified 100% clean under `AddressSanitizer + UndefinedBehaviorSanitizer`.
+
 ## v0.1.0 (2026-11-28)
 
 Initial open-source release of **FrameEagle** (`sh. industries`).

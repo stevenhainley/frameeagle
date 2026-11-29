@@ -8,8 +8,8 @@
 A free C++20 macOS and Linux Wi-Fi trust auditor, VPN-decloak detector, and USB-NIC route guard from sh. industries.</p>
 
 <p align="center">
-  <img src="docs/screens/overview-trusted.png" alt="Overview: 98 Trusted beside the cybernetic eagle plate" width="410" />
-  <img src="docs/screens/overview-intercepted.png" alt="Safe test replay: 12 Intercepted with crimson reticle" width="410" />
+  <img src="docs/screens/overview-trusted.png" alt="Overview: 98 Trusted beside the 3D Raymarched TrueColor ASCII Eagle Eye" width="410" />
+  <img src="docs/screens/overview-intercepted.png" alt="Safe test replay: 12 Intercepted with predator crimson ASCII iris" width="410" />
 </p>
 
 ---

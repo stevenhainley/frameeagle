@@ -22,6 +22,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 namespace frameeagle {
 
@@ -48,11 +51,25 @@ std::string find_font_file(const std::string& filename) {
       filename != "JetBrainsMono.ttf") {
     return "";
   }
-  const std::vector<std::string> candidates = {
+  std::vector<std::string> candidates = {
       "ui/fonts/" + filename,
       "../ui/fonts/" + filename,
+      "/opt/homebrew/opt/frameeagle/libexec/ui/fonts/" + filename,
+      "/usr/local/opt/frameeagle/libexec/ui/fonts/" + filename,
       "/usr/local/share/frameeagle/fonts/" + filename
   };
+#if defined(__APPLE__)
+  char exe_buf[2048] = {};
+  uint32_t exe_sz = sizeof(exe_buf);
+  if (::_NSGetExecutablePath(exe_buf, &exe_sz) == 0) {
+    std::string ep(exe_buf);
+    auto sl = ep.find_last_of('/');
+    if (sl != std::string::npos) {
+      std::string dir = ep.substr(0, sl);
+      candidates.insert(candidates.begin(), dir + "/../ui/fonts/" + filename);
+    }
+  }
+#endif
   for (const auto& c : candidates) {
     struct stat st{};
     if (::stat(c.c_str(), &st) == 0 && S_ISREG(st.st_mode)) {

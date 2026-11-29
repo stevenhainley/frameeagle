@@ -361,10 +361,18 @@ void test_hostile_pcap_safe_test_and_ocsf_and_guard_link() {
   FE_CHECK(gl.incident_count == 1);
   FE_CHECK(gl.composite_usb_alert);
 
-  // Verify Eagle Art renders cleanly
-  FE_CHECK(EagleArt::render_ansi_eagle(0, false).size() == 18);
-  FE_CHECK(EagleArt::render_ansi_eagle(0, true).size() == 18);
-  FE_CHECK(EagleArt::render_html_ascii_plate(4, false).find("====") != std::string::npos);
+  // Verify 3D Raymarched TrueColor ASCII Eagle Eye shader & plates render cleanly
+  FE_CHECK(EagleArt::render_ansi_eagle(0, false).size() == 24);
+  FE_CHECK(EagleArt::render_ansi_eagle(0, true).size() == 24);
+  EagleEyeParams custom_p{};
+  custom_p.gx = 0.18;
+  custom_p.gy = -0.09;
+  custom_p.threat = 0.5;
+  auto eye_wide = EagleArt::render_ansi_eagle_eye(110, 36, custom_p);
+  FE_CHECK(eye_wide.size() == 36);
+  FE_CHECK(eye_wide[18].find("\033[38;2;") != std::string::npos);
+  FE_CHECK(EagleArt::render_html_ascii_plate(0, false).find("<b>") != std::string::npos);
+  FE_CHECK(EagleArt::render_html_ascii_plate(4, true).size() > 1200);
 }
 
 } // namespace
