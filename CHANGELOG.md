@@ -1,25 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Text output of `frameeagle score` and `frameeagle test` now starts with "Top reasons:", up to three plain-English lines for the biggest penalties. JSON and OCSF output are unchanged.
+- The pentest-hardware MAC prefix finding now says it is a hint, not proof, since MAC prefixes can be spoofed.
+- Plainer `--help` text; the receipt is now "Checks" with [PASS]/[FAIL] tags.
+- README: plain-language intro, "How the score works" penalty table, limits, and a "Tested on" section.
+- GitHub Actions CI: build and test suite, plus an ASan + UBSan job, on macOS and Ubuntu.
+
 ## v0.2.0 (2026-11-29)
 
-- **3D Raymarched Anatomical TrueColor ASCII Eagle Eye (`TUI` + `60fps Web HUD`):**
-  - Upgraded `src/eagle_art.cpp` and `src/tui_watch.cpp` (`frameeagle watch`) to render a full-terminal 24-bit TrueColor ANSI (`\x1b[38;2;R;G;B;48;2;r;g;bm`) procedural 3D spherical Eagle Eye that auto-sizes dynamically via `ioctl(TIOCGWINSZ)` with DEC mode `2026` tear-free synchronized updates.
-  - Upgraded `src/hud_assets.cpp` (`frameeagle hud` on `127.0.0.1:7684`) with a zero-dependency, strict-CSP (`script-src 'self'; style-src 'self'`, zero inline styles) `@2x` Retina `Uint32Array` glyph blitter rendering `11,532` live TrueColor ASCII characters at locked `60fps`.
-  - Models sculpted raptor supraorbital brow ridge & plumage, curved upper eyelashes, wet icy sclera with medial/lateral AO and micro-capillaries, radial `#C6FF3D` electric lime-gold iris crypts & collarette that stretch with pupil dilation, Purkinje corneal window reflection, ballistic avian micro-saccades, asymmetric blink, and predator crimson-amber (`#FF3B30`) threat lock-on.
-  - Regenerated `@2x` HUD overview plates and `AppIcon-1024.png`; verified 100% clean under `AddressSanitizer + UndefinedBehaviorSanitizer`.
+- **New eagle-eye animation in the terminal and web HUD.**
+  - `frameeagle watch` (`src/eagle_art.cpp`, `src/tui_watch.cpp`) draws a procedural 3D eye in 24-bit color ANSI that resizes with the terminal (`ioctl(TIOCGWINSZ)`) and uses DEC mode 2026 synchronized updates to avoid tearing.
+  - `frameeagle hud` (`src/hud_assets.cpp`, on 127.0.0.1:7684) draws the same eye as ASCII on a canvas, with no third-party scripts and a strict CSP (`script-src 'self'; style-src 'self'`, no inline styles).
+  - The eye turns red when the score drops to Intercepted.
+  - Regenerated the HUD screenshots and `AppIcon-1024.png`. Test suite passes under ASan + UBSan.
 
 ## v0.1.0 (2026-11-28)
 
-Initial open-source release of **FrameEagle** (`sh. industries`).
+Initial open-source release of FrameEagle (sh. industries).
 
-- **Five-detector Wi-Fi Trust Score (`0–100`):**
-  - `TunnelVision` (`CVE-2024-3661`) DHCP Option 121 & Option 249 wire dissector + live macOS `PF_ROUTE` / Linux `/proc/net/route` physical `/1` route override detector.
-  - `mitm6` / Shadow IPv6 `RDNSS` (ICMPv6 Type 134 Router Advertisement Option 25 + DHCPv6 Option 23) takeover detector.
-  - Active `Split-Truth` DNS & TLS cross-examiner comparing local UDP `:53` answers against independent encrypted DoH (`9.9.9.9` Quad9 + `1.1.1.1` Cloudflare) and live X.509 SPKI SHA-256 certificates.
-  - BadUSB Ethernet / Evil-Dock route guard (`getifaddrs`, IEEE OUI hardware vendor table, DHCP Option 252 `WPAD`, ARP gateway MAC flips & cache collisions).
-  - Known-SSID Hardware Passports (`~/.frameeagle/known_networks.json`, `0600`) with SHA-256 fingerprints and `--export` / `--import`.
-- **Interfaces & forensics:**
-  - `frameeagle score`, `watch` (ANSI TrueColor Eagle Eye radar), `test` (7-frame `hostile_hotel_mitm.pcap` replay), `pcap`, `hud` (`127.0.0.1:7684` dark HUD), `passport`, and `audit --verify`.
-  - Read-only `Guard Link` integration with `DuckyGuard` for unified USB HID + USB-NIC correlation.
-  - OCSF v1.3.0 Detection Finding (`class_uid: 2004`) exporter + Sigma YAML and Wazuh rule pack (`siem/`).
-  - Bounds-checked wire parsers verified under `AddressSanitizer + UndefinedBehaviorSanitizer` across `0..140` byte truncation boundaries.
+- **Wi-Fi trust score (0-100) from five detector groups:**
+  - TunnelVision (CVE-2024-3661): DHCP Option 121 and 249 wire parser, plus a check of the live routing table (macOS PF_ROUTE, Linux `/proc/net/route`) for narrow `/1` routes on a physical interface.
+  - mitm6 / rogue IPv6 DNS: ICMPv6 type 134 router advertisements (RDNSS, option 25) and DHCPv6 option 23.
+  - DNS and TLS cross-check: local UDP port 53 answers vs DoH (Quad9 9.9.9.9 and Cloudflare 1.1.1.1), and live X.509 issuer and SPKI SHA-256 checks.
+  - USB NIC and ARP guard: `getifaddrs`, a MAC vendor (OUI) table, DHCP Option 252 (WPAD), ARP gateway MAC changes and ARP cache collisions.
+  - Network passports (`~/.frameeagle/known_networks.json`, mode `0600`) with SHA-256 fingerprints and `--export` / `--import`.
+- **Commands and forensics:**
+  - `frameeagle score`, `watch`, `test` (replays a crafted 7-frame `hostile_hotel_mitm.pcap`), `pcap`, `hud` (127.0.0.1:7684), `passport`, and `audit --verify`.
+  - Read-only DuckyGuard link to line up USB HID incidents with USB network hijacks.
+  - OCSF v1.3.0 Detection Finding (class_uid 2004) export, plus Sigma and Wazuh rules in `siem/`.
+  - Bounds-checked wire parsers, tested under ASan + UBSan across 0-140 byte truncations.
