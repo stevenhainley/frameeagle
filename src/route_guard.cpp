@@ -639,11 +639,12 @@ std::vector<Finding> RouteGuard::evaluate_snapshot_findings(
       f.detector = "usb_nic_guard";
       f.severity = Severity::High;
       f.score_delta = -35;
-      f.title = "Default gateway hardware OUI matches known pentest/SBC hardware";
+      f.title = "Gateway MAC prefix matches pentest hardware (suspicious hint, OUIs can be spoofed)";
       f.claimed = "Commercial Wi-Fi AP or router hardware OUI";
       f.observed = "Gateway " + snap.gateway_ip + " uses MAC " + snap.gateway_mac + " (" + gw_vi.vendor + ")";
-      f.summary = "Gateway " + snap.gateway_ip + " has hardware OUI " + gw_vi.oui_prefix +
-                  " (" + gw_vi.vendor + ").";
+      f.summary = "Gateway " + snap.gateway_ip + " has MAC prefix " + gw_vi.oui_prefix +
+                  ", registered to " + gw_vi.vendor +
+                  ". This is a hint, not proof: MAC prefixes are easy to spoof.";
       f.mitre = {{"T1557.004", "Adversary-in-the-Middle: Evil Twin"}};
       f.evidence["gateway_ip"] = snap.gateway_ip;
       f.evidence["gateway_mac"] = snap.gateway_mac;
