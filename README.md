@@ -4,65 +4,154 @@
 
 <h1 align="center">FrameEagle</h1>
 
-<p align="center"><strong>Networks that lie get caught.</strong><br>
-A free C++20 macOS and Linux Wi-Fi trust auditor, VPN-decloak detector, and USB-NIC route guard from sh. industries.</p>
+<p align="center"><strong>Is this Wi-Fi lying to you? Find out in one second.</strong></p>
 
 <p align="center">
-  <img src="docs/screens/overview-trusted.png" alt="Overview: 98 Trusted beside the 3D Raymarched TrueColor ASCII Eagle Eye" width="410" />
-  <img src="docs/screens/overview-intercepted.png" alt="Safe test replay: 12 Intercepted with predator crimson ASCII iris" width="410" />
+  <a href="https://github.com/stevenhainley/frameeagle/actions/workflows/ci.yml"><img src="https://github.com/stevenhainley/frameeagle/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
+  <a href="https://github.com/stevenhainley/frameeagle/releases/latest"><img src="https://img.shields.io/github/v/release/stevenhainley/frameeagle" alt="Latest release" /></a>
 </p>
+
+FrameEagle is a free command-line tool and local web HUD for macOS (Linux builds from source) that gives the network you are on a trust score from 0 to 100 and explains each problem in one sentence. It runs locally, uploads nothing about you, and never changes your settings. It detects tampering; it does not block it.
+
+## Try it in 30 seconds
+
+```bash
+brew install stevenhainley/tap/frameeagle
+frameeagle test     # safe demo: replays a crafted attack capture, offline
+frameeagle score    # scores the network you are on right now
+```
+
+`frameeagle test` never touches your real network. `frameeagle score` needs no sudo.
+
+<!-- HERO VIDEO -->
+
+<p align="center">
+  <img src="docs/screens/overview-trusted.png" alt="Web HUD showing a clean network scored 98, Trusted" width="410" />
+  <img src="docs/screens/overview-intercepted.png" alt="Web HUD during the safe test, scored 12, Intercepted" width="410" />
+</p>
+
+## What it catches
+
+- **A network that quietly routes your traffic around your VPN**, while the VPN app still says Connected (TunnelVision, CVE-2024-3661).
+- **A device on the network trying to become your DNS server over IPv6** (mitm6, rogue IPv6 router advertisements).
+- **DNS answers that don't match the truth**, checked against encrypted DNS from Quad9 and Cloudflare (DNS hijacking).
+- **Someone decrypting and re-signing your HTTPS traffic** (TLS interception proxies such as Fortinet, Zscaler, mitmproxy).
+- **Another device pretending to be your router**, or a USB network adapter taking over your connection (ARP spoofing, BadUSB / PoisonTap docks, WPAD proxy injection).
+- **A network you trusted that now has different router hardware** (evil twin access points).
+
+Sanitizer-tested (ASan + UBSan) · tamper-evident audit log · OCSF / Sigma / Wazuh export · [threat model](docs/THREAT_MODEL.md) · [documented limits](#limits)
+
+## What it won't do
+
+- **It won't block anything.** It warns you so you can disconnect. It never changes routes, firewall rules or interfaces.
+- **It can't judge a hotel or airport sign-in page.** Before you click Accept, the network redirects you on purpose. Run it right after signing in.
+- **It can't tell your employer from an attacker.** If your work laptop has a TLS inspection certificate (Zscaler, Fortinet, Netskope), FrameEagle will report it as an attack, because on the wire it looks the same.
+
+## Tested on
+
+- macOS 26.6.2 (build 25G83), Apple Silicon (arm64): full test suite and ASan/UBSan build pass.
+- Linux: builds from source; less tested than macOS. The CI workflow builds and tests on ubuntu-latest.
+- TODO(Steven): add results from real networks (home, campus, hotel/café) here.
 
 ---
 
-## What it does
+## How it works
 
-Laptops join coffee-shop Wi-Fi, campus networks, hotel captive portals, and shared USB-C docks blind. A VPN menu bar icon can say **Connected** while a single DHCP packet quietly routes every packet around the tunnel. FrameEagle cross-examines what the local network claims against independent cryptographic truth and kernel state, condenses five real-world blind spots into one **`0–100` Wi-Fi Trust Score**, and explains every deduction in one plain-English sentence:
+FrameEagle compares what the local network claims with what it can check independently: the kernel routing table and ARP cache, DNS answers from the local resolver against encrypted DNS-over-HTTPS (Quad9 and Cloudflare), and the TLS certificates it actually receives. With sudo (or on a .pcap file) it also reads raw DHCP, IPv6 router advertisement, ARP and DNS frames off the wire.
 
-> DHCP Option 121 injected narrow route `0.0.0.0/1` via `192.168.42.207` to decloak VPN traffic while your VPN client still shows Connected.
+Each finding comes with one plain sentence, for example:
 
-- **Catches `TunnelVision` (`CVE-2024-3661`) VPN decloaking.** Dissects raw DHCP Option `121` (RFC 3442 Classless Static Routes) and Option `249` on the wire (`libpcap`) and reads the live BSD/macOS (`sysctl PF_ROUTE NET_RT_DUMP`) or Linux (`/proc/net/route`) kernel routing table to catch `0.0.0.0/1` and `128.0.0.0/1` narrow routes pointing out a physical NIC while a `utun*`/`wg*` VPN tunnel is up. Routes pointing *into* `utun*` are recognized as legitimate tunnel routes and ignored.
-- **Catches `mitm6` and shadow IPv6 `RDNSS` takeovers.** Dissects ICMPv6 Type `134` Router Advertisements (Option `1` Source Link-Layer Address, Option `3` Prefix Info, Option `24` Route Info, and RFC 8106 Option `25` Recursive DNS Server `RDNSS`) plus DHCPv6 replies (`UDP 546/547`) to spot attackers advertising link-local IPv6 DNS servers on IPv4 Wi-Fi.
-- **Cross-examines DNS and TLS (`Split-Truth`) in under a second.** Resolves canary domains (`apple.com`, `cloudflare.com`, `github.com`) directly against the local DHCP-assigned UDP `:53` server in parallel with pinned encrypted DNS-over-HTTPS (`DoH` RFC 8484 wire format to Quad9 `9.9.9.9` and Cloudflare `1.1.1.1`), while inspecting live X.509 certificate issuers and RFC 7469 SPKI SHA-256 digests to catch transparent DNS hijacking and SSL-inspection proxies (`Fortinet`, `Zscaler`, `Palo Alto`, `Netskope`, `mitmproxy`, untrusted CAs).
-- **Guards against BadUSB Ethernet docks, WPAD, and ARP flips.** Enumerates network interfaces (`getifaddrs`), hardware MAC OUIs, live ARP caches, DHCP Option `252` (`WPAD` auto-proxy URLs), and ARP (`0x0806`) gateway MAC changes to flag `PoisonTap` / `Bash Bunny` / evil USB-C Ethernet adapters taking over the primary route without typing a keystroke.
-- **Pins Known-SSID Hardware Passports.** Stores trusted network baselines (`SSID` + Gateway IP + Gateway MAC + OUI vendor + TLS CA + SHA-256 fingerprint) in `~/.frameeagle/known_networks.json` (`0600` in a `0700` folder) so an Evil Twin AP broadcasting a familiar network name from different router hardware drops the score immediately.
-- **Works without `sudo` (and goes deeper with it).** `frameeagle score` runs kernel route reads, ARP inspection, USB-NIC checks, active UDP `:53` vs DoH queries, and live TLS SPKI checks as a normal user (scoring up to `98 · TRUSTED`). Running with `sudo` or `--pcap` adds live `libpcap` L2 frame dissection (scoring up to `100 · TRUSTED`).
-- **One-click Safe Test.** `frameeagle test` (or **Run Safe Test** in the Web HUD) replays a real 7-frame `.pcap` fixture (`tests/fixtures/hostile_hotel_mitm.pcap`) through the C++20 `libpcap` dissector, dropping the score from `98 · TRUSTED` to `12 · INTERCEPTED` without touching your live Wi-Fi.
-- **Links with DuckyGuard (`Guard Link`).** Auto-detects [`DuckyGuard`](https://github.com/stevenhainley/duckyguard) (`~/Library/Application Support/DuckyGuard`) read-only to correlate physical USB HID keystroke-injection incidents with simultaneous USB-NIC / DHCP network hijacks.
-- **Tamper-evident and SIEM-ready.** Every audit event is appended to a SHA-256 hash chain in `~/.frameeagle/audit.jsonl` (`frameeagle audit --verify`). Findings export cleanly as **OCSF v1.3.0 Detection Findings (`class_uid: 2004`)** with ready-to-drop Sigma YAML and Wazuh rules under [`siem/`](siem/README.md).
+> DHCP Option 121 injected narrow route 0.0.0.0/1 via 192.168.42.207 to decloak VPN traffic while your VPN client still shows Connected.
 
-## What it does not do (limits)
+There are **17 checks in 5 groups**. Nine run as a normal user; the other eight read raw frames and need sudo, `--pcap`, or a capture file. The built-in safe test trips 9 of the 17 checks across 4 of the 5 groups, which is why `frameeagle test` lists 9 findings.
+
+- **VPN bypass (TunnelVision, CVE-2024-3661).** Parses DHCP Option 121 and 249 (RFC 3442 classless static routes) with libpcap, and reads the kernel routing table (macOS `sysctl` PF_ROUTE, Linux `/proc/net/route`) for narrow `/1` to `/3` routes that point out a physical interface while a `utun*` or `wg*` VPN tunnel is up. Routes that point into the tunnel are treated as normal.
+- **IPv6 DNS takeover (mitm6).** Parses ICMPv6 type 134 router advertisements (including RFC 8106 option 25, RDNSS) and DHCPv6 replies on UDP 546/547, and flags link-local or ULA DNS servers being pushed onto an IPv4 network.
+- **DNS and TLS cross-check ("split truth").** Resolves `apple.com`, `cloudflare.com` and `github.com` against the local UDP port 53 server and, in parallel, over RFC 8484 DoH to 9.9.9.9 and 1.1.1.1. It also reads the X.509 issuer and SPKI SHA-256 of live TLS connections to spot inspection proxies or untrusted CAs. On the wire, it also flags private IPs returned for those public domains and high-entropy DNS names that look like tunneling.
+- **USB NIC, WPAD and ARP guard.** Looks at interfaces (`getifaddrs`), MAC vendor prefixes (OUIs), the ARP cache, DHCP Option 252 (WPAD proxy URLs) and ARP replies, to flag USB Ethernet gadgets holding the default route, proxy injection, and gateway MAC changes. A gateway whose MAC prefix belongs to pentest hardware (Hak5, Alfa) or single-board computers (Raspberry Pi, Espressif) is reported as a suspicious hint only: MAC prefixes are easy to spoof, and a Raspberry Pi can be a legitimate home router.
+- **Network passports.** `frameeagle passport trust` pins a network's SSID, gateway IP, gateway MAC, MAC vendor and TLS issuer, with a SHA-256 fingerprint, in `~/.frameeagle/known_networks.json` (mode `0600` in a `0700` folder). If a pinned network later shows up with different router hardware, the score drops.
+- **Works without sudo, goes further with it.** As a normal user, `frameeagle score` checks routes, ARP, USB NICs, DNS vs DoH and TLS, and tops out at 98. With sudo or `--pcap` it adds a short live libpcap capture and can reach 100.
+- **Safe test.** `frameeagle test` (or Run Safe Test in the web HUD) replays a crafted 7-frame capture, `tests/fixtures/hostile_hotel_mitm.pcap`, through the same dissector. The fixture is generated by `src/pcap_generator.cpp`; it is not a recording of a real attack. It makes no network connections and doesn't touch your Wi-Fi.
+- **DuckyGuard link.** If [DuckyGuard](https://github.com/stevenhainley/duckyguard) is installed (`~/Library/Application Support/DuckyGuard`), FrameEagle reads its incidents, read-only, to line up USB keystroke-injection alerts with USB network hijacks.
+- **Audit log and SIEM export.** Every audit event is appended to a SHA-256 hash chain in `~/.frameeagle/audit.jsonl`; `frameeagle audit --verify` checks it. Findings export as OCSF v1.3.0 Detection Findings (class_uid 2004), with Sigma and Wazuh rules in [siem/](siem/README.md).
+
+## How the score works
+
+The score is a heuristic, not a calibrated probability. The weights below are hand-picked, and the numbers come straight from the source code.
+
+1. Start at **100** if a live wire capture ran (sudo, `--pcap`, or `frameeagle pcap <file>`), otherwise **98**. Without sudo the best possible score is 98.
+2. Group findings into the 5 groups. For each group, subtract only its **single biggest** penalty, so ten DNS findings don't count ten times.
+3. Clamp to 0..100. **85 and up = TRUSTED, 50-84 = GUARDED, below 50 = INTERCEPTED.** `frameeagle score` exits with code 2 when the result is INTERCEPTED.
+
+Two special cases in `src/scorer.cpp`:
+
+- If there are no findings, encrypted DNS is unreachable and there is no gateway (offline, or a captive portal before sign-in), the score is set to **75 · GUARDED**.
+- The safe test shows a fixed **12 · INTERCEPTED** when its replay hits 4 groups. By the formula above it would clamp to 0; the fixed value is a display choice for the demo.
+
+| Group | Check | Needs wire capture | Penalty |
+|---|---|---|---|
+| VPN bypass | Kernel has a narrow `/1`-`/3` route on a physical interface, VPN up | no | -45 |
+| VPN bypass | Same, no VPN up | no | -30 |
+| VPN bypass | DHCP Option 121/249 pushes a `/1`-`/4` route | yes | -45 |
+| IPv6 DNS | Router advertisement pushes a DNS server (RDNSS) that is link-local/ULA, or comes from pentest hardware, or sets the managed flag | yes | -30 |
+| IPv6 DNS | DHCPv6 reply assigns an IPv6 DNS server (counted only if no RA finding) | yes | -28 |
+| DNS and TLS | TLS issuer is a known inspection proxy or an untrusted CA, and the system does not trust the chain | no | -45 |
+| DNS and TLS | Known inspection proxy whose CA the system does trust (e.g. employer-installed) | no | -30 |
+| DNS and TLS | Local DNS returns a private/bogon IP for a canary domain | no | -40 |
+| DNS and TLS | Local DNS says NXDOMAIN, or its answer is outside the DoH answer's /16 and the domain's known network | no | -25 |
+| DNS and TLS | DNS reply on the wire gives a private IP for a public domain | yes | -35 |
+| DNS and TLS | High-entropy DNS query name (possible tunneling) | yes | -15 |
+| USB NIC / ARP | Gateway MAC shared with another host in the ARP cache | no | -40 |
+| USB NIC / ARP | Gateway MAC prefix matches pentest/SBC hardware (hint only) | no | -35 |
+| USB NIC / ARP | USB Ethernet gadget holds the primary default route | no | -30 |
+| USB NIC / ARP | Gateway IP claimed by two MACs in ARP traffic | yes | -35 |
+| USB NIC / ARP | Another IP claimed by two MACs in ARP traffic | yes | -25 |
+| USB NIC / ARP | Ethernet source MAC doesn't match the ARP sender | yes | -25 |
+| USB NIC / ARP | DHCP Option 252 pushes a WPAD proxy URL | yes | -25 |
+| Passport | Pinned network's gateway MAC changed | no | -45 |
+| Passport | Pinned network's TLS issuer changed to an inspection proxy | no | -30 |
+
+Some checks have two penalty levels, which is why the table has 20 rows for 17 checks.
+
+<a id="limits"></a>
+## Limits
 
 Read this before relying on it.
 
-- **It detects and proves; it does not block or rewrite routes.** Unlike DuckyGuard (which drops keystrokes inside a macOS CGEvent tap), FrameEagle is an auditor and sensor. It never kills interfaces, flushes routes, or modifies firewall rules (`pf` / `nftables`), because doing so automatically on a captive portal or corporate VPN can strand the machine offline.
-- **Without `sudo` / BPF access, silent L2-only frames are not seen live.** Unprivileged `frameeagle score` inspects the kernel routing table, kernel ARP cache, interfaces, UDP `:53` vs DoH answers, and live TLS certificates. To dissect raw broadcast DHCP Option 121 offers or unsolicited ICMPv6 Router Advertisements on the wire *before* the OS acts on them, run with `sudo` (or audit a capture with `frameeagle pcap <file.pcap>`).
-- **macOS redacts Wi-Fi SSIDs for unentitled CLI binaries.** On macOS 14 and newer, Location Services hides the literal SSID string (`<redacted>`) from command-line tools unless granted permission. When the SSID is redacted, `frameeagle passport trust` falls back to keying the passport by `gw:<gateway_ip>` + Gateway MAC + OUI + TLS CA. Two distinct networks that happen to use `192.168.1.1` will collide under that fallback key unless named explicitly.
-- **Sanctioned corporate SSL inspection looks identical to a TLS MITM.** If your employer enrolls a Fortinet, Zscaler, Netskope, or Palo Alto root CA on your laptop, FrameEagle will lower the score and report that HTTPS is being decrypted and re-signed — because on the wire, it is.
-- **An upstream passive tap above the first-hop router leaves no L2/TLS trace.** Fiber taps, ISP-level mirrored ports, or lawful-intercept mirrors that do not alter ARP, DHCP, DNS answers, routes, or TLS certificates cannot be detected from an endpoint.
-- **Canary checks make outbound network requests when you run them.** `frameeagle score`, `watch`, and `hud` send UDP `:53` queries to your local DNS server, HTTPS POST DoH queries to `9.9.9.9` and `1.1.1.1`, and TLS handshakes to `apple.com`, `cloudflare.com`, and `github.com`. Offline `frameeagle pcap` and `frameeagle test` make zero network connections.
+- **It detects; it does not block or rewrite routes.** Unlike DuckyGuard (which drops keystrokes inside a macOS CGEvent tap), FrameEagle only observes. It never kills interfaces, flushes routes or changes firewall rules (pf / nftables), because doing that automatically on a captive portal or corporate VPN can leave the machine offline.
+- **Captive portals.** Before you accept a hotel or airport sign-in page, the network redirects traffic on purpose. Scores taken before sign-in are not meaningful; run it again after.
+- **Without sudo, some frames are not seen live.** Unprivileged `frameeagle score` checks the routing table, ARP cache, interfaces, DNS vs DoH and live TLS certificates. To read raw DHCP Option 121 offers or IPv6 router advertisements before the OS acts on them, run with sudo or audit a capture with `frameeagle pcap <file.pcap>`.
+- **macOS hides Wi-Fi names from command-line tools.** On macOS 14 and newer, Location Services shows the SSID as `<redacted>` to unentitled CLI binaries. When that happens, `frameeagle passport trust` keys the passport by `gw:<gateway_ip>` plus gateway MAC, vendor and TLS issuer. Two different networks that both use `192.168.1.1` will collide under that key unless you name them.
+- **Employer TLS inspection looks like an attack.** If your employer installed a Fortinet, Zscaler, Netskope or Palo Alto root CA on your laptop, FrameEagle will lower the score and say HTTPS is being decrypted and re-signed, because it is. Local HTTPS filters (AdGuard, Kaspersky) and debugging proxies (Burp, Charles, Fiddler) trigger it too.
+- **MAC vendor checks are hints.** OUIs can be spoofed in either direction: an attacker can use a router's prefix, and a legitimate Raspberry Pi router will be flagged.
+- **A passive tap upstream of your router leaves no trace.** Fiber taps, ISP mirror ports or lawful-intercept mirrors that don't change ARP, DHCP, DNS, routes or certificates can't be seen from a laptop.
+- **Checks make outbound requests when you run them.** `frameeagle score`, `watch` and `hud` send DNS queries to your local resolver, DoH queries to 9.9.9.9 and 1.1.1.1, and TLS handshakes to `apple.com`, `cloudflare.com` and `github.com`. `frameeagle pcap` and `frameeagle test` make no network connections.
+- **Linux builds from source and is less tested than macOS.** There is no Linux package.
 
 ## Build and run from source
 
-Requirements: a C++20 compiler (`clang++` 15+ or `g++` 12+), `cmake` 3.20+, `libpcap`, `libcurl`, and optionally `OpenSSL` (`brew install cmake openssl@3` on macOS; `apt install cmake libpcap-dev libcurl4-openssl-dev libssl-dev` on Ubuntu/Debian).
+Requirements: a C++20 compiler (clang 15+ or g++ 12+), CMake 3.20+, libpcap, libcurl, and optionally OpenSSL (`brew install cmake openssl@3` on macOS; `apt install cmake libpcap-dev libcurl4-openssl-dev libssl-dev` on Ubuntu/Debian).
 
 ```bash
 git clone https://github.com/stevenhainley/frameeagle.git && cd frameeagle
-make release                                                 # builds ./build/frameeagle
+make release                                  # builds ./build/frameeagle
+make test                                     # release build + test suite
 
-./build/frameeagle score                                     # instant non-root Wi-Fi Trust Score
-./build/frameeagle test                                      # safe replay: 98 Trusted -> 12 Intercepted
-./build/frameeagle watch                                     # live ANSI radar with #C6FF3D Eagle Eye
-./build/frameeagle hud --open                                # local dark HUD at http://127.0.0.1:7684
+./build/frameeagle score                      # score the current network, no sudo needed
+./build/frameeagle test                       # safe replay of the crafted fixture: 98 -> 12
+./build/frameeagle watch                      # live terminal view
+./build/frameeagle hud --open                 # local web HUD at http://127.0.0.1:7684
 ./build/frameeagle pcap tests/fixtures/hostile_hotel_mitm.pcap --ocsf
-./build/frameeagle passport trust                            # pin current gateway MAC/OUI + TLS CA
-./build/frameeagle audit --verify                            # verify SHA-256 hash chain in ~/.frameeagle
+./build/frameeagle passport trust             # pin the current gateway MAC/OUI + TLS issuer
+./build/frameeagle audit --verify             # verify the hash chain in ~/.frameeagle
 
-make sanitize                                                # AddressSanitizer + UBSan unit/fuzz suite
+make sanitize                                 # ASan + UBSan build and test suite
 ```
 
-## Memory safety and boundary testing
+## Memory safety and boundary tests
 
-Packet dissectors written in C/C++ are historically high-risk targets on hostile Wi-Fi. Every wire parser in `src/pcap_dissector.cpp` is bounds-checked against `caplen` before reading a byte, uses `std::memcpy` / explicit byte shifts (zero unaligned struct casts), caps DNS `0xC0` compression-pointer hops with cycle tracking, and rejects zero-length ICMPv6 ND options.
+Packet parsers written in C and C++ are a common source of memory bugs, and on hostile Wi-Fi the attacker writes the packets. Every wire parser in `src/pcap_dissector.cpp` is bounds-checked against `caplen` before reading a byte, uses `std::memcpy` / explicit byte shifts (zero unaligned struct casts), caps DNS `0xC0` compression-pointer hops with cycle tracking, and rejects zero-length ICMPv6 ND options.
 
 | verification | result |
 |---|---|
@@ -74,12 +163,12 @@ Packet dissectors written in C/C++ are historically high-risk targets on hostile
 
 ## How it is built
 
-100% standalone C++20 (`std=c++20`, `-Wall -Wextra -Wpedantic -Werror`):
+C++20, built with `-Wall -Wextra -Wpedantic -Werror`. It links libpcap, libcurl and (optionally) OpenSSL; there are no other dependencies.
 - `src/pcap_dissector.cpp` — `libpcap` offline/live frame capture and L2–L7 wire parsers (ARP, IPv4, DHCPv4 Option 121/249/252/114, IPv6, ICMPv6 Type 134 RA + Option 25 `RDNSS`, DHCPv6, RFC 1035 DNS wire format + Shannon entropy).
 - `src/route_guard.cpp` — BSD `sysctl(CTL_NET, PF_ROUTE)` routing & ARP table inspection on macOS, `/proc/net/route` & `/proc/net/arp` on Linux, `getifaddrs` USB-NIC classifier.
 - `src/split_truth.cpp` — Parallel `std::async` raw UDP `:53` wire resolver vs `libcurl` RFC 8484 DoH (`9.9.9.9` & `1.1.1.1`) + OpenSSL X.509 SPKI SHA-256 examiner.
 - `src/audit.cpp` & `src/passport.cpp` — Owner-only (`0700`/`0600`) SHA-256 hash-chained `audit.jsonl` and Known-SSID Hardware Passports.
-- `src/tui_watch.cpp` & `src/hud_server.cpp` — TrueColor ANSI terminal radar and `127.0.0.1`-only loopback Web HUD sharing the same SIL OFL typefaces (`Sofia Sans Extra Condensed`, `Hanken Grotesk`, `JetBrains Mono`) as DuckyGuard.
+- `src/tui_watch.cpp` & `src/hud_server.cpp` — 24-bit color terminal view and a web HUD bound to 127.0.0.1 only, using the same SIL OFL fonts as DuckyGuard (Sofia Sans Extra Condensed, Hanken Grotesk, JetBrains Mono).
 
 Docs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`siem/README.md`](siem/README.md), [`CHANGELOG.md`](CHANGELOG.md).
 
