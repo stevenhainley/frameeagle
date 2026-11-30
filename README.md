@@ -28,8 +28,10 @@ frameeagle score    # scores the network you are on right now
 
 <p align="center">
   <img src="docs/screens/overview-trusted.png" alt="Web HUD showing a clean network scored 98, Trusted" width="410" />
-  <img src="docs/screens/overview-intercepted.png" alt="Web HUD during the safe test, scored 12, Intercepted" width="410" />
+  <img src="docs/screens/overview-intercepted.png" alt="Web HUD during the safe test, scored 0, Intercepted" width="410" />
 </p>
+
+<sub>The intercepted screenshot predates a change: the safe test now scores 0, not 12.</sub>
 
 ## What it catches
 
@@ -87,7 +89,7 @@ The score is a heuristic, not a calibrated probability. The weights below are ha
 Two special cases in `src/scorer.cpp`:
 
 - If there are no findings, encrypted DNS is unreachable and there is no gateway (offline, or a captive portal before sign-in), the score is set to **75 · GUARDED**.
-- The safe test shows a fixed **12 · INTERCEPTED** when its replay hits 4 groups. By the formula above it would clamp to 0; the fixed value is a display choice for the demo.
+- The safe test shows whatever the formula computes: its replay hits 4 groups, which clamps to **0 · INTERCEPTED**. There is no hard-coded score.
 
 | Group | Check | Needs wire capture | Penalty |
 |---|---|---|---|
@@ -139,7 +141,7 @@ make release                                  # builds ./build/frameeagle
 make test                                     # release build + test suite
 
 ./build/frameeagle score                      # score the current network, no sudo needed
-./build/frameeagle test                       # safe replay of the crafted fixture: 98 -> 12
+./build/frameeagle test                       # safe replay of the crafted fixture: 98 -> 0
 ./build/frameeagle watch                      # live terminal view
 ./build/frameeagle hud --open                 # local web HUD at http://127.0.0.1:7684
 ./build/frameeagle pcap tests/fixtures/hostile_hotel_mitm.pcap --ocsf

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The safe test (`frameeagle test`) no longer hard-codes a score of 12. It now shows what the formula computes, 0 · INTERCEPTED.
 - Text output of `frameeagle score` and `frameeagle test` now starts with "Top reasons:", up to three plain-English lines for the biggest penalties. JSON and OCSF output are unchanged.
 - The pentest-hardware MAC prefix finding now says it is a hint, not proof, since MAC prefixes can be spoofed.
 - Plainer `--help` text; the receipt is now "Checks" with [PASS]/[FAIL] tags.

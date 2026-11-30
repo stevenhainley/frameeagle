@@ -328,7 +328,7 @@ void test_hostile_pcap_safe_test_and_ocsf_and_guard_link() {
   FE_CHECK(PcapGenerator::write_hostile_hotel_pcap(fixture_path));
 
   auto rep = TrustScorer::run_safe_test(fixture_path);
-  FE_CHECK(rep.score <= 15);
+  FE_CHECK(rep.score == 0);
   FE_CHECK(rep.band == TrustBand::Intercepted);
   FE_CHECK(rep.status_word == "INTERCEPTED");
   FE_CHECK(rep.findings.size() >= 6);

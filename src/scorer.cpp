@@ -125,20 +125,15 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
   // Base score: 100 when full L2 wire capture + active audit clean, 98 when unprivileged active-only audit clean.
   // Deduct the strongest finding in each of the 5 independent blind-spot categories so multi-vector
-  // compromises scale cleanly (1 category -> ~55-73, 2 -> ~30-48, 4 (Safe Test) -> 12, all 5 -> 0).
+  // compromises scale cleanly (1 category -> ~55-73, 2 -> ~30-48, 4 (Safe Test) -> 0, all 5 -> 0).
   int raw_score = privileged_pcap ? 100 : 98;
   std::map<std::string, int> worst_by_detector;
   for (const auto& f : r.findings) {
     int& cur = worst_by_detector[f.detector];
     cur = std::min(cur, f.score_delta);
   }
-  if (simulated && worst_by_detector.size() == 4) {
-    // Calibrated multi-vector hostile hotel score: 100 - 88 = 12 . INTERCEPTED
-    raw_score = 12;
-  } else {
-    for (const auto& [det, delta] : worst_by_detector) {
-      raw_score += delta;
-    }
+  for (const auto& [det, delta] : worst_by_detector) {
+    raw_score += delta;
   }
   r.score = std::clamp(raw_score, 0, 100);
 
