@@ -6,7 +6,7 @@ std::string_view HudAssets::app_css() {
   static constexpr std::string_view kCss = R"CSS(
 /* FrameEagle v0.2.0 HUD — sh. industries sibling to DuckyGuard.
  * Deep obsidian paper (#0B0E17), crisp 1px wireframe borders, zero inline styles,
- * 60fps 11,000+ glyph TrueColor 3D Raymarched ASCII Eagle Eye (#C6FF3D -> #FF3B30).
+ * ASCII eye (#C6FF3D -> #FF3B30).
  */
 @font-face { font-family: "Sofia Sans Extra Condensed"; src: url("/fonts/SofiaSansExtraCondensed.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Hanken Grotesk"; src: url("/fonts/HankenGrotesk.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
@@ -273,7 +273,7 @@ std::string_view HudAssets::index_html() {
     <div class="brand"><span class="dot"></span><span>FrameEagle</span></div>
     <div class="tabs">
       <button type="button" data-tab="overview" aria-current="page">Overview</button>
-      <button type="button" data-tab="receipts">Lie Receipt <b id="n-lies"></b></button>
+      <button type="button" data-tab="receipts">What we found <b id="n-lies"></b></button>
       <button type="button" data-tab="timeline">Audit Chain <b id="n-audit"></b></button>
       <button type="button" data-tab="guardlink">Guard Link <b id="n-guard"></b></button>
     </div>
@@ -291,7 +291,7 @@ std::string_view HudAssets::index_html() {
     <section id="s-overview">
       <figure class="plate">
         <div class="stage" id="stage">
-          <canvas id="eagle-canvas" width="744" height="744" aria-label="60fps procedural 3D Raymarched ASCII Eagle Eye whose #C6FF3D radial iris scans network frames and locks crimson on MITM lies."></canvas>
+          <canvas id="eagle-canvas" width="744" height="744" aria-label="ASCII eye that scans network frames and turns red when it finds interception."></canvas>
           <pre class="ascii-plate" id="ascii-plate" hidden></pre>
           <span class="hud tl">Route <b id="h-route">--</b></span>
           <span class="hud tr">DNS Diff <b id="h-dns">--</b></span>
@@ -303,14 +303,14 @@ std::string_view HudAssets::index_html() {
         <pre class="tape" id="tape"></pre>
         <figcaption>
           <button type="button" id="b-toggle-ascii">Copyable raw text</button>
-          <span id="cap-source">127.0.0.1 · 60fps TrueColor ASCII</span>
+          <span id="cap-source">127.0.0.1 · live ASCII view</span>
         </figcaption>
       </figure>
 
       <div class="read">
         <div class="score-kicker" id="kicker">WI-FI TRUST SCORE · LIVE SPLIT-TRUTH</div>
         <h1 class="score-hero" id="hero">--<span class="sep">&middot;</span>SCANNING</h1>
-        <p class="verdict" id="verdict">Cross-examining local UDP :53 DNS, Quad9/Cloudflare DoH, TLS SPKI, and BSD kernel routes…</p>
+        <p class="verdict" id="verdict">Checking local UDP :53 DNS, Quad9/Cloudflare DoH, TLS SPKI, and BSD kernel routes…</p>
         <div class="actions">
           <button class="primary" type="button" id="b-test">Run Safe Test</button>
           <button class="ghost" type="button" id="b-verify">Verify Live Wi-Fi</button>
@@ -322,8 +322,8 @@ std::string_view HudAssets::index_html() {
 
     <section id="s-receipts" hidden>
       <div class="sec-head">
-        <h2>Lie Breakdown Receipt</h2>
-        <span class="chip ok" id="rc-summary">5 Detectors Active</span>
+        <h2>What we found</h2>
+        <span class="chip ok" id="rc-summary">5 checks run</span>
       </div>
       <div class="list" id="receipt-list"></div>
       <pre class="frames" id="frame-box" hidden></pre>
@@ -864,7 +864,7 @@ std::string_view HudAssets::app_js() {
 
     const rList = document.getElementById("receipt-list");
     const rcBadge = document.getElementById("rc-summary");
-    rcBadge.textContent = lies ? `${lies} Network Lie(s) Caught` : "All 5 Blind Spots Clean";
+    rcBadge.textContent = lies ? `${lies} problem(s) found` : "All 5 checks passed";
     rcBadge.className = "chip " + (lies ? "bad" : "ok");
 
     rList.innerHTML = (r.receipts || []).map(rc => `
@@ -874,7 +874,7 @@ std::string_view HudAssets::app_js() {
           <p><b>Claimed:</b> ${esc(rc.claimed)}</p>
           <p><b>Proved:</b> ${esc(rc.proved)}</p>
         </div>
-        <span class="chip ${rc.passed ? "ok" : "bad"}">${rc.passed ? "VERIFIED" : "LIE CAUGHT"}</span>
+        <span class="chip ${rc.passed ? "ok" : "bad"}">${rc.passed ? "PASSED" : "PROBLEM FOUND"}</span>
       </div>
     `).join("");
 
@@ -947,7 +947,7 @@ std::string_view HudAssets::app_js() {
     asciiMode = !asciiMode;
     asciiPlate.hidden = !asciiMode;
     stageEl.classList.toggle("raw-mode", asciiMode);
-    e.target.textContent = asciiMode ? "View 60fps TrueColor" : "Copyable raw text";
+    e.target.textContent = asciiMode ? "View live eye" : "Copyable raw text";
     if (asciiMode && state && state.ascii_frames && state.ascii_frames.length) {
       asciiPlate.innerHTML = state.ascii_frames[0];
     }
