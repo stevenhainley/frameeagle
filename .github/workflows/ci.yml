@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    name: build + test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libpcap-dev libcurl4-openssl-dev libssl-dev
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install openssl@3
+
+      - name: Build and run test suite (make test)
+        run: make test
+
+      - name: Safe test, OCSF export, audit chain
+        run: |
+          ./build/frameeagle test
+          ./build/frameeagle pcap tests/fixtures/hostile_hotel_mitm.pcap --ocsf > "$RUNNER_TEMP/ocsf.json"
+          test -s "$RUNNER_TEMP/ocsf.json"
+          ./build/frameeagle audit --verify
+
+  sanitize:
+    name: ASan + UBSan (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libpcap-dev libcurl4-openssl-dev libssl-dev
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install openssl@3
+
+      - name: Build and run test suite under ASan + UBSan (make sanitize)
+        run: make sanitize

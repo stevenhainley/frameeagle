@@ -15,7 +15,7 @@ flowchart LR
 
 - `include/frameeagle/types.hpp` — Core value types shared across dissectors, live probes, scorer, OCSF exporter, and UI.
 - `src/sha256.cpp` & `src/json.cpp` — Zero-dependency RFC 6234 SHA-256 implementation and deterministic sorted-key JSON parser/serializer (used to maintain canonical SHA-256 hash chains in `audit.jsonl`).
-- `src/oui.cpp` — IEEE MAC OUI hardware vendor table distinguishing commercial routers/APs from USB-C Ethernet controllers (`Realtek`, `ASIX`) and pentest/SBC hardware (`Hak5`, `Alfa`, `Raspberry Pi`, `Espressif`).
+- `src/oui.cpp` — IEEE MAC OUI hardware vendor table distinguishing commercial routers/APs from USB-C Ethernet controllers (`Realtek`, `ASIX`) and pentest/SBC hardware (`Hak5`, `Alfa`, `Raspberry Pi`, `Espressif`). A pentest/SBC match is a suspicious hint only, since MAC prefixes are easy to spoof.
 - `src/pcap_dissector.cpp` & `src/pcap_generator.cpp` — Bounds-checked packet dissector and deterministic `hostile_hotel_mitm.pcap` builder.
 - `src/route_guard.cpp` — Cross-platform interface, routing table, and ARP cache reader (`sysctl` on macOS, `/proc/net/*` on Linux).
 - `src/split_truth.cpp` — Concurrent `std::async` DNS wire resolver, `libcurl` RFC 8484 DoH client, and OpenSSL X.509 SPKI examiner.

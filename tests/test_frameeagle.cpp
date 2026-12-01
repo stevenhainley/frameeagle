@@ -300,6 +300,10 @@ void test_passport_drift_and_audit_tamper() {
   clean_net.gateway_vendor = "Ubiquiti Inc. (UniFi)";
   FE_CHECK(passports.evaluate_drift(clean_net).empty());
 
+  // A clean report has no "Top reasons" to show
+  TrustReport clean_rep;
+  FE_CHECK(TrustScorer::top_reasons(clean_rep, 3).empty());
+
   NetworkSnapshot evil_twin_net = clean_net;
   evil_twin_net.gateway_mac = "00:13:37:aa:bb:cc";
   evil_twin_net.gateway_vendor = lookup_mac_vendor("00:13:37:aa:bb:cc").vendor;
@@ -324,7 +328,7 @@ void test_hostile_pcap_safe_test_and_ocsf_and_guard_link() {
   FE_CHECK(PcapGenerator::write_hostile_hotel_pcap(fixture_path));
 
   auto rep = TrustScorer::run_safe_test(fixture_path);
-  FE_CHECK(rep.score <= 15);
+  FE_CHECK(rep.score == 0);
   FE_CHECK(rep.band == TrustBand::Intercepted);
   FE_CHECK(rep.status_word == "INTERCEPTED");
   FE_CHECK(rep.findings.size() >= 6);
@@ -340,6 +344,25 @@ void test_hostile_pcap_safe_test_and_ocsf_and_guard_link() {
     if (f.id == "FE-SPLIT-DNS-BOGON" || f.id == "FE-DNS-WIRE-BOGON") saw_dns = true;
   }
   FE_CHECK(saw_cve && saw_mitm6 && saw_wpad && saw_arp && saw_tls && saw_dns);
+
+  // Plain-English "Top reasons" summary: 3 lines, biggest penalty first
+  auto reasons = TrustScorer::top_reasons(rep, 3);
+  FE_CHECK(reasons.size() == 3);
+  FE_CHECK(reasons[0].find("HTTPS") != std::string::npos);
+  FE_CHECK(reasons[1].find("VPN") != std::string::npos);
+  FE_CHECK(reasons[2].find("DNS") != std::string::npos);
+  for (const auto& line : reasons) FE_CHECK(line.size() <= 90);
+  FE_CHECK(TrustScorer::top_reasons(rep, 1).size() == 1);
+
+  // Pentest-hardware OUI finding must read as a hint, not proof
+  bool saw_oui_hint = false;
+  for (const auto& f : rep.findings) {
+    if (f.id == "FE-GATEWAY-GADGET-OUI") {
+      saw_oui_hint = f.title.find("hint") != std::string::npos &&
+                     f.summary.find("spoof") != std::string::npos;
+    }
+  }
+  FE_CHECK(saw_oui_hint);
 
   // Verify OCSF v1.3.0 export
   auto ocsf = OcsfExporter::report_to_ocsf_bundle(rep);

@@ -25,31 +25,33 @@ using namespace frameeagle;
 
 void print_usage() {
   std::cout <<
-R"(FrameEagle v)" << FRAMEEAGLE_VERSION << R"( — All-Seeing Wi-Fi Lie Detector & VPN/USB-NIC Verifier (sh. industries)
+R"(FrameEagle v)" << FRAMEEAGLE_VERSION << R"( — checks whether the current network is tampering with your traffic (sh. industries)
 
 Usage:
   frameeagle score [--json] [--ocsf] [--pcap] [--iface <if>]
-      Run instant Active Split-Truth + Kernel Route + Passport audit (no root needed;
-      add --pcap or sudo for live L2 DHCP/ICMPv6/ARP frame capture).
+      Score the current network 0-100: routes, ARP, DNS vs encrypted DNS, TLS
+      certificates and pinned passports. No root needed (max score 98); add
+      --pcap or sudo to also capture live DHCP/ICMPv6/ARP frames.
 
   frameeagle watch [--iface <if>] [--once]
-      Launch live ANSI terminal radar with the animated #C6FF3D All-Seeing Eagle Eye.
+      Live terminal view of the score with the animated eagle eye.
 
   frameeagle test [--json] [--ocsf] [--write-pcap <path>]
-      Replay a real multi-vector attack capture (CVE-2024-3661 Option 121 /1 VPN bypass,
-      mitm6 ICMPv6 RDNSS, ARP gateway MAC flip, WPAD Option 252, DNS hijack) safely.
+      Replay a crafted attack capture (VPN bypass via DHCP Option 121, IPv6 DNS
+      takeover, ARP gateway spoof, WPAD proxy, DNS hijack). Offline; does not
+      touch your live network.
 
   frameeagle pcap <file.pcap> [--json] [--ocsf]
-      Run bounds-checked offline forensic audit on a .pcap capture file.
+      Audit a .pcap capture file offline.
 
   frameeagle hud [--port 7684] [--open]
-      Serve the sh. industries dark Web HUD on 127.0.0.1:7684 (loopback only).
+      Serve the local web HUD on 127.0.0.1:7684 (loopback only).
 
   frameeagle audit [--verify] [--json]
-      Inspect or verify the SHA-256 hash chain on ~/.frameeagle/audit.jsonl.
+      Show or verify the SHA-256 hash chain in ~/.frameeagle/audit.jsonl.
 
   frameeagle passport [list | trust | untrust <key> | --export <path> | --import <path>]
-      Manage pinned Known-SSID Hardware Passports (SSID + Gateway MAC/OUI + TLS CA).
+      Pin a trusted network's gateway MAC/OUI and TLS issuer, and manage pins.
 )";
 }
 
@@ -71,11 +73,20 @@ void print_human_report(const TrustReport& r, bool show_safe_transition = false)
 
   if (show_safe_transition) {
     std::cout << "  " << mute << "Baseline posture:  " << lime << "98 . TRUSTED" << rst
-              << mute << "  ->  Replaying hostile_hotel_mitm.pcap (7 frames)..." << rst << "\n";
+              << mute << "  ->  Replaying crafted test capture hostile_hotel_mitm.pcap (7 frames)..." << rst << "\n";
   }
 
   std::cout << "  " << score_col << r.score << " . " << r.status_word << rst << "\n";
   std::cout << "  " << bone << r.verdict << rst << "\n\n";
+
+  auto reasons = TrustScorer::top_reasons(r, 3);
+  if (!reasons.empty()) {
+    std::cout << bone << "  Top reasons:" << rst << "\n";
+    for (size_t i = 0; i < reasons.size(); ++i) {
+      std::cout << "    " << (i + 1) << ". " << reasons[i] << "\n";
+    }
+    std::cout << "\n";
+  }
 
   if (!r.network.gateway_ip.empty() || !r.network.primary_iface.empty()) {
     std::cout << "  " << mute << "Network: " << rst << r.network.ssid
@@ -87,10 +98,10 @@ void print_human_report(const TrustReport& r, bool show_safe_transition = false)
     std::cout << "\n\n";
   }
 
-  std::cout << bone << "  Lie Breakdown Receipt:" << rst << "\n";
+  std::cout << bone << "  Checks:" << rst << "\n";
   for (const auto& rc : r.receipts) {
     const char* tag = rc.passed ? lime : crim;
-    std::cout << "    " << tag << (rc.passed ? "[PASS] " : "[LIE!] ") << rst
+    std::cout << "    " << tag << (rc.passed ? "[PASS] " : "[FAIL] ") << rst
               << bone << rc.label << rst << "\n"
               << "           " << mute << "Claimed: " << rst << rc.claimed << "\n"
               << "           " << mute << "Proved:  " << rst << rc.proved << "\n";

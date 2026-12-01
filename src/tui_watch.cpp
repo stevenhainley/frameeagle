@@ -116,7 +116,7 @@ std::string build_frame_text(const TrustReport& rep, int tick, const std::string
 
   std::ostringstream oss;
   oss << "  " << bone << "FrameEagle" << lime << "." << rst << " "
-      << mute << "sh. industries // 3D RAYMARCHED WI-FI & VPN LIE DETECTOR  v" << FRAMEEAGLE_VERSION
+      << mute << "sh. industries // WI-FI TRUST SCORE  v" << FRAMEEAGLE_VERSION
       << "  [" << inner_w << "x" << eye_rows << " TrueColor]" << rst << "\n";
 
   for (const auto& ln : eagle) {
@@ -151,7 +151,7 @@ std::string build_frame_text(const TrustReport& rep, int tick, const std::string
   }
 
   oss << "  " << rule << hr << rst << "\n";
-  oss << "  " << mute << "Ctrl+C to exit  |  `frameeagle test` for hostile PCAP  |  `frameeagle hud` for 60fps Web HUD (:7684)" << rst << "\n";
+  oss << "  " << mute << "Ctrl+C to exit  |  `frameeagle test` for hostile PCAP  |  `frameeagle hud` for Web HUD (:7684)" << rst << "\n";
   return oss.str();
 }
 

@@ -156,7 +156,7 @@ MacVendorInfo lookup_mac_vendor(std::string_view mac_str) {
     info.usb_nic_vendor = it->second.usb_nic;
     info.offensive_gadget_oui = it->second.gadget;
   } else if (info.locally_administered) {
-    info.vendor = "Locally Administered / Randomized or Linux USB Gadget MAC";
+    info.vendor = "private/randomized MAC, common on mesh routers and hotspots";
   } else {
     info.vendor = "Unlisted IEEE OUI (" + info.oui_prefix + ")";
   }

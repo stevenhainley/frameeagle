@@ -6,6 +6,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace frameeagle {
 
@@ -29,6 +30,9 @@ public:
   static TrustReport run_safe_test(const std::string& pcap_fixture_out = "");
 
   static JsonValue report_to_json(const TrustReport& r);
+
+  // Up to n short plain-English reasons, biggest score penalty first (for the text summary).
+  static std::vector<std::string> top_reasons(const TrustReport& r, size_t n = 3);
 };
 
 } // namespace frameeagle

@@ -1,6 +1,6 @@
 # FrameEagle + DuckyGuard SIEM Pack (`siem/`)
 
-Both **FrameEagle** (Wi-Fi / VPN / USB-NIC lie detector) and **DuckyGuard** (USB HID keystroke-injection blocker) emit **OCSF v1.3.0 Detection Findings (`class_uid: 2004`)** under `metadata.product.vendor_name = "sh. industries"` alongside SHA-256 hash-chained `audit.jsonl` logs.
+Both **FrameEagle** (Wi-Fi / VPN / USB-NIC trust checker) and **DuckyGuard** (USB HID keystroke-injection blocker) emit **OCSF v1.3.0 Detection Findings (`class_uid: 2004`)** under `metadata.product.vendor_name = "sh. industries"` alongside SHA-256 hash-chained `audit.jsonl` logs.
 
 ## Included Detection Content
 

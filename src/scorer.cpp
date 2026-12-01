@@ -43,6 +43,29 @@ const Finding* first_finding_for_detector(const std::vector<Finding>& findings, 
   return nullptr;
 }
 
+// One short sentence a non-expert can read. Falls back to the technical title.
+std::string plain_reason(const Finding& f) {
+  const std::string& r = f.rule_id;
+  if (r == "tls_x509_ssl_inspection_mitm") return "Something on this network is decrypting and re-signing your HTTPS traffic.";
+  if (r == "cve_2024_3661_tunnelvision_option121") return "The network told your laptop to send traffic around your VPN.";
+  if (r == "kernel_route_cve_2024_3661_vpn_bypass") return "A route on this Mac sends traffic around the VPN.";
+  if (r == "split_truth_dns_private_ip_hijack" || r == "dns_public_domain_private_ip_hijack")
+    return "DNS gave a fake local address for a real website.";
+  if (r == "split_truth_dns_doh_divergence") return "Local DNS answers do not match encrypted DNS.";
+  if (r == "arp_cache_gateway_mac_duplicate") return "Another device is answering as your router.";
+  if (r == "arp_gateway_mac_flip") return "The router's hardware address changed mid-session (ARP spoofing).";
+  if (r == "arp_l2_header_spoof") return "A device sent ARP packets with a forged sender address.";
+  if (r == "gateway_offensive_hardware_oui") return "The router's hardware ID matches a pentest-tool maker (a hint; IDs can be faked).";
+  if (r == "usb_ethernet_gadget_default_route") return "A USB network adapter took over your internet connection.";
+  if (r == "ipv6_ra_rogue_rdnss_mitm6" || r == "dhcpv6_rogue_dns_takeover")
+    return "A device is trying to become your DNS server over IPv6.";
+  if (r == "dhcp_option252_wpad_proxy_injection") return "The network pushed a web proxy setting that can route your browsing through it.";
+  if (r == "dns_high_entropy_tunnel_beacon") return "A DNS lookup looks like hidden data being sent out.";
+  if (r == "passport_evil_twin_gateway_mac") return "A network you trusted now has different router hardware.";
+  if (r == "passport_tls_issuer_drift") return "A network you trusted started re-signing HTTPS certificates.";
+  return f.title;
+}
+
 } // namespace
 
 TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
@@ -102,20 +125,15 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
   // Base score: 100 when full L2 wire capture + active audit clean, 98 when unprivileged active-only audit clean.
   // Deduct the strongest finding in each of the 5 independent blind-spot categories so multi-vector
-  // compromises scale cleanly (1 category -> ~55-73, 2 -> ~30-48, 4 (Safe Test) -> 12, all 5 -> 0).
+  // compromises scale cleanly (1 category -> ~55-73, 2 -> ~30-48, 4 (Safe Test) -> 0, all 5 -> 0).
   int raw_score = privileged_pcap ? 100 : 98;
   std::map<std::string, int> worst_by_detector;
   for (const auto& f : r.findings) {
     int& cur = worst_by_detector[f.detector];
     cur = std::min(cur, f.score_delta);
   }
-  if (simulated && worst_by_detector.size() == 4) {
-    // Calibrated multi-vector hostile hotel score: 100 - 88 = 12 . INTERCEPTED
-    raw_score = 12;
-  } else {
-    for (const auto& [det, delta] : worst_by_detector) {
-      raw_score += delta;
-    }
+  for (const auto& [det, delta] : worst_by_detector) {
+    raw_score += delta;
   }
   r.score = std::clamp(raw_score, 0, 100);
 
@@ -132,7 +150,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
   {
     CheckReceipt c1;
     c1.detector = "tunnelvision";
-    c1.label = "TunnelVision VPN Cloak (CVE-2024-3661)";
+    c1.label = "VPN leak check (TunnelVision, CVE-2024-3661)";
     if (const auto* f = first_finding_for_detector(r.findings, "tunnelvision")) {
       c1.passed = false;
       c1.claimed = f->claimed;
@@ -147,7 +165,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c2;
     c2.detector = "ipv6_mitm6";
-    c2.label = "Shadow IPv6 RDNSS / mitm6 Guard";
+    c2.label = "Rogue router / IPv6 DNS takeover check (mitm6)";
     if (const auto* f = first_finding_for_detector(r.findings, "ipv6_mitm6")) {
       c2.passed = false;
       c2.claimed = f->claimed;
@@ -163,7 +181,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c3;
     c3.detector = "split_truth";
-    c3.label = "Split-Truth DNS & TLS X.509 Cross-Exam";
+    c3.label = "Fake DNS and HTTPS interception check";
     if (const auto* f = first_finding_for_detector(r.findings, "split_truth")) {
       c3.passed = false;
       c3.claimed = f->claimed;
@@ -180,7 +198,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c4;
     c4.detector = "usb_nic_guard";
-    c4.label = "BadUSB NIC / WPAD / ARP Gateway Guard";
+    c4.label = "Router impersonation and USB network adapter check";
     if (const auto* f = first_finding_for_detector(r.findings, "usb_nic_guard")) {
       c4.passed = false;
       c4.claimed = f->claimed;
@@ -196,7 +214,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c5;
     c5.detector = "passport";
-    c5.label = "Known-SSID Hardware Passport";
+    c5.label = "Known network fingerprint check";
     if (const auto* f = first_finding_for_detector(r.findings, "passport")) {
       c5.passed = false;
       c5.claimed = f->claimed;
@@ -313,6 +331,21 @@ TrustReport TrustScorer::run_safe_test(const std::string& pcap_fixture_out) {
   sim_net.tls_checks.push_back(tls);
 
   return build_report(sim_net, &session, nullptr, true, true, "safe-test (hostile_hotel_mitm.pcap)");
+}
+
+std::vector<std::string> TrustScorer::top_reasons(const TrustReport& r, size_t n) {
+  std::vector<const Finding*> sorted;
+  for (const auto& f : r.findings) sorted.push_back(&f);
+  std::stable_sort(sorted.begin(), sorted.end(), [](const Finding* a, const Finding* b) {
+    return a->score_delta < b->score_delta;
+  });
+  std::vector<std::string> out;
+  for (const Finding* f : sorted) {
+    if (out.size() >= n) break;
+    std::string line = plain_reason(*f);
+    if (std::find(out.begin(), out.end(), line) == out.end()) out.push_back(std::move(line));
+  }
+  return out;
 }
 
 JsonValue TrustScorer::report_to_json(const TrustReport& r) {
