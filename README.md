@@ -169,7 +169,7 @@ C++20, built with `-Wall -Wextra -Wpedantic -Werror`. It links libpcap, libcurl 
 - `src/pcap_dissector.cpp` — `libpcap` offline/live frame capture and L2–L7 wire parsers (ARP, IPv4, DHCPv4 Option 121/249/252/114, IPv6, ICMPv6 Type 134 RA + Option 25 `RDNSS`, DHCPv6, RFC 1035 DNS wire format + Shannon entropy).
 - `src/route_guard.cpp` — BSD `sysctl(CTL_NET, PF_ROUTE)` routing & ARP table inspection on macOS, `/proc/net/route` & `/proc/net/arp` on Linux, `getifaddrs` USB-NIC classifier.
 - `src/split_truth.cpp` — Parallel `std::async` raw UDP `:53` wire resolver vs `libcurl` RFC 8484 DoH (`9.9.9.9` & `1.1.1.1`) + OpenSSL X.509 SPKI SHA-256 examiner.
-- `src/audit.cpp` & `src/passport.cpp` — Owner-only (`0700`/`0600`) SHA-256 hash-chained `audit.jsonl` and Known-SSID Hardware Passports.
+- `src/audit.cpp` & `src/passport.cpp` — Owner-only (`0700`/`0600`) SHA-256 hash-chained `audit.jsonl` and known-network fingerprints ("passports").
 - `src/tui_watch.cpp` & `src/hud_server.cpp` — 24-bit color terminal view and a web HUD bound to 127.0.0.1 only, using the same SIL OFL fonts as DuckyGuard (Sofia Sans Extra Condensed, Hanken Grotesk, JetBrains Mono).
 
 Docs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`siem/README.md`](siem/README.md), [`CHANGELOG.md`](CHANGELOG.md).

@@ -150,7 +150,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
   {
     CheckReceipt c1;
     c1.detector = "tunnelvision";
-    c1.label = "TunnelVision VPN Cloak (CVE-2024-3661)";
+    c1.label = "VPN leak check (TunnelVision, CVE-2024-3661)";
     if (const auto* f = first_finding_for_detector(r.findings, "tunnelvision")) {
       c1.passed = false;
       c1.claimed = f->claimed;
@@ -165,7 +165,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c2;
     c2.detector = "ipv6_mitm6";
-    c2.label = "Shadow IPv6 RDNSS / mitm6 Guard";
+    c2.label = "Rogue router / IPv6 DNS takeover check (mitm6)";
     if (const auto* f = first_finding_for_detector(r.findings, "ipv6_mitm6")) {
       c2.passed = false;
       c2.claimed = f->claimed;
@@ -181,7 +181,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c3;
     c3.detector = "split_truth";
-    c3.label = "Split-Truth DNS & TLS X.509 Cross-Exam";
+    c3.label = "Fake DNS and HTTPS interception check";
     if (const auto* f = first_finding_for_detector(r.findings, "split_truth")) {
       c3.passed = false;
       c3.claimed = f->claimed;
@@ -198,7 +198,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c4;
     c4.detector = "usb_nic_guard";
-    c4.label = "BadUSB NIC / WPAD / ARP Gateway Guard";
+    c4.label = "Router impersonation and USB network adapter check";
     if (const auto* f = first_finding_for_detector(r.findings, "usb_nic_guard")) {
       c4.passed = false;
       c4.claimed = f->claimed;
@@ -214,7 +214,7 @@ TrustReport TrustScorer::build_report(const NetworkSnapshot& net,
 
     CheckReceipt c5;
     c5.detector = "passport";
-    c5.label = "Known-SSID Hardware Passport";
+    c5.label = "Known network fingerprint check";
     if (const auto* f = first_finding_for_detector(r.findings, "passport")) {
       c5.passed = false;
       c5.claimed = f->claimed;
