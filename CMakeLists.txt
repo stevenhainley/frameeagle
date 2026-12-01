@@ -66,6 +66,12 @@ target_compile_options(frameeagle_core PUBLIC
   -Wno-missing-field-initializers
 )
 
+# GCC's -Wmaybe-uninitialized reports false positives inside std::variant at -O2+
+# (seen with GCC 15 on JsonValue). Keep the warning visible, but don't fail the build on it.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_compile_options(frameeagle_core PUBLIC -Wno-error=maybe-uninitialized)
+endif()
+
 if(FRAMEEAGLE_SANITIZE)
   target_compile_options(frameeagle_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g)
   target_link_options(frameeagle_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
