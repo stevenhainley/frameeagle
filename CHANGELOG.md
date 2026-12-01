@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.0 (2026-12-01)
 
 - The safe test (`frameeagle test`) no longer hard-codes a score of 12. It now shows what the formula computes, 0 · INTERCEPTED.
 - Text output of `frameeagle score` and `frameeagle test` now starts with "Top reasons:", up to three plain-English lines for the biggest penalties. JSON and OCSF output are unchanged.

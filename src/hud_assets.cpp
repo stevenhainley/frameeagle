@@ -4,7 +4,7 @@ namespace frameeagle {
 
 std::string_view HudAssets::app_css() {
   static constexpr std::string_view kCss = R"CSS(
-/* FrameEagle v0.2.0 HUD — sh. industries sibling to DuckyGuard.
+/* FrameEagle v0.3.0 HUD — sh. industries sibling to DuckyGuard.
  * Deep obsidian paper (#0B0E17), crisp 1px wireframe borders, zero inline styles,
  * ASCII eye (#C6FF3D -> #FF3B30).
  */
