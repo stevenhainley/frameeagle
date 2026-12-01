@@ -495,7 +495,7 @@ def render_hud_screenshot(intercepted=False):
     )
     d.text((rx, 160), kicker, font=f_hud, fill=MUTED)
 
-    score_num = "12 " if intercepted else "98 "
+    score_num = "0 " if intercepted else "98 "
     word = "INTERCEPTED" if intercepted else "TRUSTED"
     hero_col = CRIMSON if intercepted else TEXT
     d.text((rx, 198), score_num, font=f_disp, fill=hero_col)

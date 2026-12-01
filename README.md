@@ -28,10 +28,8 @@ frameeagle score    # scores the network you are on right now
 
 <p align="center">
   <img src="docs/screens/overview-trusted.png" alt="Web HUD showing a clean network scored 98, Trusted" width="410" />
-  <img src="docs/screens/overview-intercepted.png" alt="Web HUD during the safe test, scored 0, Intercepted" width="410" />
+  <img src="docs/screens/overview-intercepted.png" alt="Web HUD after Run Safe Test, scored 0, Intercepted, with the eye turned crimson" width="410" />
 </p>
-
-<sub>The intercepted screenshot predates a change: the safe test now scores 0, not 12.</sub>
 
 ## What it catches
 
